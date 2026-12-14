@@ -136,6 +136,15 @@ class GameEngine(
         }
     }
 
+    fun activateInvincibilityCheat() {
+        player.cheatInvincible = true
+        player.hp = player.maxHp
+        bannerText = "INVINCIBLE MODE!"
+        bannerTimer = 2.6f
+        audio?.playPowerUp()
+        spawnBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 0xFFFFD147, 20)
+    }
+
     private fun updatePlatforms(dt: Float) {
         for (p in platforms) {
             val prevX = p.x
@@ -341,7 +350,7 @@ class GameEngine(
         }
 
         // Hazard collisions
-        if (player.invulnTimer <= 0f) {
+        if (!player.cheatInvincible && player.invulnTimer <= 0f) {
             for (h in stage.hazards) {
                 if (rectsOverlap(
                         player.x + 2f, player.y + 3f, player.width - 4f, player.height - 4f,
@@ -468,7 +477,7 @@ class GameEngine(
     }
 
     private fun damagePlayer(amount: Int, bounceUp: Boolean) {
-        if (player.invulnTimer > 0f || outcome != GameOutcome.PLAYING) return
+        if (player.cheatInvincible || player.invulnTimer > 0f || outcome != GameOutcome.PLAYING) return
         if (player.hasAegisShield) {
             player.hasAegisShield = false
             player.invulnTimer = 1.1f
@@ -1031,6 +1040,7 @@ class GameEngine(
             hasDoubleJump = player.hasDoubleJump,
             hasAegisShield = player.hasAegisShield,
             hasSwiftBoots = player.hasSwiftBoots,
+            isCheatInvincible = player.cheatInvincible,
             dashReadyRatio = dashReady,
             bossActive = bossArenaLocked && activeBosses.isNotEmpty(),
             bossName = stage.bossTitle,

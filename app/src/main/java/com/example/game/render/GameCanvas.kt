@@ -377,6 +377,22 @@ private fun DrawScope.drawPlayer(engine: GameEngine) {
     val cx = p.x + p.width * 0.5f
     val cy = p.y + p.height * 0.5f
 
+    // Cheat invincibility golden aura
+    if (p.cheatInvincible) {
+        val pulse = 15.5f + sin((engine.elapsedTime * 10f).toDouble()).toFloat() * 2f
+        drawCircle(
+            color = Color(0x44FFD147),
+            radius = pulse,
+            center = Offset(cx, cy)
+        )
+        drawCircle(
+            color = Color(0xCCFFD147),
+            radius = pulse,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.6f)
+        )
+    }
+
     // Aegis shield aura
     if (p.hasAegisShield) {
         drawCircle(

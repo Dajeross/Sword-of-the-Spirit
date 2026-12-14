@@ -185,6 +185,7 @@ data class PlayerRuntime(
     var hasDoubleJump: Boolean = false,
     var hasAegisShield: Boolean = false,
     var hasSwiftBoots: Boolean = false,
+    var cheatInvincible: Boolean = false,
     var gravityScale: Float = 1f,
     var animTimer: Float = 0f
 )
@@ -232,6 +233,7 @@ data class HudSnapshot(
     val hasDoubleJump: Boolean = false,
     val hasAegisShield: Boolean = false,
     val hasSwiftBoots: Boolean = false,
+    val isCheatInvincible: Boolean = false,
     val dashReadyRatio: Float = 1f,
     val bossActive: Boolean = false,
     val bossName: String = "",

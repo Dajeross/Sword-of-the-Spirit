@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.game.engine.CheatButton
+import com.example.game.engine.CheatCodeDetector
 import com.example.game.engine.CollapsePhase
 import com.example.game.engine.EnemyKind
 import com.example.game.engine.GameEngine
@@ -121,5 +123,44 @@ class GameEngineTest {
         malakor.alive = false
         engine.update(1f / 60f, GameInput())
         assertEquals(GameOutcome.VICTORY, engine.outcome)
+    }
+
+    @Test
+    fun konamiCodeDetectsSequenceWithLeadingNoiseAndGrantsFullInvincibility() {
+        val detector = CheatCodeDetector()
+        // Extra UP and noise before the actual Konami code
+        assertFalse(detector.record(CheatButton.LEFT))
+        assertFalse(detector.record(CheatButton.UP))
+        val seq = listOf(
+            CheatButton.UP, CheatButton.UP,
+            CheatButton.DOWN, CheatButton.DOWN,
+            CheatButton.LEFT, CheatButton.RIGHT,
+            CheatButton.LEFT, CheatButton.RIGHT,
+            CheatButton.B
+        )
+        for (btn in seq) {
+            assertFalse(detector.record(btn))
+        }
+        assertTrue("Final A should trigger Konami cheat", detector.record(CheatButton.A))
+
+        val engine = GameEngine(StageDefinitions.getStage(1))
+        engine.player.hp = 2
+        engine.activateInvincibilityCheat()
+        assertTrue(engine.player.cheatInvincible)
+        assertEquals(engine.player.maxHp, engine.player.hp)
+
+        // Touch spikes and shadow monster -> hero takes zero damage
+        val spike = engine.stage.hazards.first()
+        engine.player.x = spike.x + 4f
+        engine.player.y = spike.y - engine.player.height + 4f
+        engine.update(1f / 60f, GameInput())
+        assertEquals(engine.player.maxHp, engine.player.hp)
+
+        val shadow = engine.enemies.first { it.kind == EnemyKind.SHADOW_MONSTER }
+        engine.player.x = shadow.x
+        engine.player.y = shadow.y
+        engine.update(1f / 60f, GameInput())
+        assertEquals(engine.player.maxHp, engine.player.hp)
+        assertEquals(GameOutcome.PLAYING, engine.outcome)
     }
 }
