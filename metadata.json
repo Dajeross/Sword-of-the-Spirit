@@ -1,0 +1,6 @@
+{
+  "name": "Spirit Blade",
+  "description": "Retro pixel-art action platformer starring a hooded warrior wielding the Sword of the Spirit across five realms and boss battles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

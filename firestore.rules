@@ -1,0 +1,138 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 40 &&
+             data.highestUnlockedStage is int &&
+             data.highestUnlockedStage >= 1 &&
+             data.highestUnlockedStage <= 5 &&
+             data.totalScore is int &&
+             data.totalScore >= 0 &&
+             data.totalScore <= 100000000 &&
+             data.totalEnemiesSlain is int &&
+             data.totalEnemiesSlain >= 0 &&
+             data.totalEnemiesSlain <= 1000000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidStageRecord(data) {
+      return data.stageNumber is int &&
+             data.stageNumber >= 1 &&
+             data.stageNumber <= 5 &&
+             data.completed is bool &&
+             data.bestScore is int &&
+             data.bestScore >= 0 &&
+             data.bestScore <= 10000000 &&
+             data.bestTimeSeconds is int &&
+             data.bestTimeSeconds >= 0 &&
+             data.bestTimeSeconds <= 86400 &&
+             data.shardsCollected is int &&
+             data.shardsCollected >= 0 &&
+             data.shardsCollected <= 100 &&
+             data.bossDefeated is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'highestUnlockedStage',
+                         'totalScore', 'totalEnemiesSlain', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'highestUnlockedStage',
+                         'totalScore', 'totalEnemiesSlain', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'highestUnlockedStage',
+                         'totalScore', 'totalEnemiesSlain', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /stages/{stageId} {
+        allow get: if isValidId(userId) && isValidId(stageId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(stageId) &&
+                         isOwner(userId) &&
+                         stageId.matches('^stage_[1-5]$') &&
+                         incoming().keys().hasAll([
+                           'stageNumber', 'completed', 'bestScore',
+                           'bestTimeSeconds', 'shardsCollected', 'bossDefeated',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'stageNumber', 'completed', 'bestScore',
+                           'bestTimeSeconds', 'shardsCollected', 'bossDefeated',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStageRecord(incoming());
+
+        allow update: if isValidId(userId) &&
+                         isValidId(stageId) &&
+                         isOwner(userId) &&
+                         stageId.matches('^stage_[1-5]$') &&
+                         isValidStageRecord(incoming()) &&
+                         incoming().stageNumber == existing().stageNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completed', 'bestScore', 'bestTimeSeconds',
+                           'shardsCollected', 'bossDefeated', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(stageId) && isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Spirit Blade</string>
+    <string name="game_title">SWORD OF THE SPIRIT</string>
+    <string name="game_subtitle">A RETRO PIXEL ACTION PLATFORMER</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_prompt">Sign in to save your realm clears, spirit shards, and boss records to the cloud.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="select_realm">SELECT REALM</string>
+    <string name="unlock_all_stages">Free Explore</string>
+    <string name="campaign_mode">Campaign</string>
+    <string name="play_stage">ENTER REALM</string>
+    <string name="locked_stage">DEFEAT PREVIOUS BOSS</string>
+    <string name="stage_clear">REALM CLEARED!</string>
+    <string name="you_fell">SPIRIT SHATTERED</string>
+    <string name="paused">PAUSED</string>
+    <string name="resume">RESUME</string>
+    <string name="retry">RETRY</string>
+    <string name="next_stage">NEXT REALM</string>
+    <string name="back_to_map">REALM MAP</string>
+    <string name="btn_left">Move Left</string>
+    <string name="btn_right">Move Right</string>
+    <string name="btn_jump">Jump</string>
+    <string name="btn_slash">Spirit Slash</string>
+    <string name="btn_dash">Spirit Dash</string>
+    <string name="btn_pause">Pause Game</string>
+    <string name="btn_sound">Toggle Sound</string>
+</resources>

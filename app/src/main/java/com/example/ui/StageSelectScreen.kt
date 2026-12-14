@@ -1,0 +1,429 @@
+package com.example.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Castle
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Forest
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.CampaignSnapshot
+import com.example.data.StageRecord
+import com.example.data.UiState
+import com.example.game.engine.StageConfig
+import com.example.game.engine.StageTheme
+import com.example.game.levels.StageDefinitions
+import com.example.ui.theme.BoneWhite
+import com.example.ui.theme.CrimsonEmber
+import com.example.ui.theme.EmeraldVitality
+import com.example.ui.theme.MutedLavender
+import com.example.ui.theme.ObsidianSurface
+import com.example.ui.theme.RoyalViolet
+import com.example.ui.theme.SacredGold
+import com.example.ui.theme.SpiritCyan
+import com.example.ui.theme.TwilightBorder
+import com.example.ui.theme.TwilightCard
+import com.example.ui.theme.VoidBlack
+
+@Composable
+fun StageSelectScreen(
+    campaignState: UiState<CampaignSnapshot>,
+    saveBanner: String?,
+    onSelectStage: (Int) -> Unit,
+    onSignOut: () -> Unit
+) {
+    var freeExplore by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize().background(VoidBlack)) {
+        Image(
+            painter = painterResource(id = R.drawable.img_title_backdrop_1797259678671),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+            alpha = 0.42f
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(VoidBlack.copy(alpha = 0.72f), VoidBlack.copy(alpha = 0.90f))
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 18.dp, vertical = 12.dp)
+        ) {
+            // Top Bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = stringResource(R.string.game_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = SpiritCyan
+                    )
+                    when (campaignState) {
+                        is UiState.Success -> {
+                            val prof = campaignState.data.profile
+                            Text(
+                                text = "${prof.displayName}  •  SCORE ${prof.totalScore}  •  SLAIN ${prof.totalEnemiesSlain}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SacredGold
+                            )
+                        }
+                        is UiState.Loading -> {
+                            Text(
+                                text = "Syncing Realm Chronicles...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MutedLavender
+                            )
+                        }
+                        is UiState.Error -> {
+                            Text(
+                                text = campaignState.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CrimsonEmber
+                            )
+                        }
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(
+                        selected = freeExplore,
+                        onClick = { freeExplore = !freeExplore },
+                        label = {
+                            Text(
+                                text = if (freeExplore) stringResource(R.string.unlock_all_stages) else stringResource(R.string.campaign_mode),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Explore,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = RoyalViolet,
+                            selectedLabelColor = BoneWhite,
+                            selectedLeadingIconColor = SacredGold,
+                            containerColor = ObsidianSurface,
+                            labelColor = MutedLavender
+                        ),
+                        modifier = Modifier.testTag("free_explore_toggle")
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    IconButton(
+                        onClick = onSignOut,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("sign_out_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = stringResource(R.string.sign_out),
+                            tint = MutedLavender
+                        )
+                    }
+                }
+            }
+
+            if (saveBanner != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = saveBanner,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = EmeraldVitality
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            when (campaignState) {
+                is UiState.Loading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = SpiritCyan)
+                    }
+                }
+                is UiState.Error, is UiState.Success -> {
+                    val snapshot = (campaignState as? UiState.Success)?.data
+                    val highestUnlocked = (snapshot?.profile?.highestUnlockedStage ?: 1L).toInt()
+                    val records = snapshot?.stageRecords ?: emptyMap()
+
+                    LazyRow(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp)
+                    ) {
+                        items(StageDefinitions.allStages, key = { it.number }) { stage ->
+                            val isUnlocked = freeExplore || stage.number <= highestUnlocked
+                            StageCard(
+                                stage = stage,
+                                record = records[stage.number],
+                                unlocked = isUnlocked,
+                                onPlay = { onSelectStage(stage.number) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StageCard(
+    stage: StageConfig,
+    record: StageRecord?,
+    unlocked: Boolean,
+    onPlay: () -> Unit
+) {
+    val accent = when (stage.theme) {
+        StageTheme.TWILIGHT_CASTLE -> RoyalViolet
+        StageTheme.ENCHANTED_FOREST -> EmeraldVitality
+        StageTheme.VOLCANIC_CAVERN -> Color(0xFFFF6D24)
+        StageTheme.CELESTIAL_OBSERVATORY -> SpiritCyan
+        StageTheme.FINAL_CITADEL -> CrimsonEmber
+    }
+    val icon = when (stage.theme) {
+        StageTheme.TWILIGHT_CASTLE -> Icons.Filled.Castle
+        StageTheme.ENCHANTED_FOREST -> Icons.Filled.Forest
+        StageTheme.VOLCANIC_CAVERN -> Icons.Filled.LocalFireDepartment
+        StageTheme.CELESTIAL_OBSERVATORY -> Icons.Filled.Star
+        StageTheme.FINAL_CITADEL -> Icons.Filled.Shield
+    }
+
+    Surface(
+        modifier = Modifier
+            .width(248.dp)
+            .height(226.dp)
+            .testTag("stage_card_${stage.number}")
+            .clickable(enabled = unlocked, onClick = onPlay),
+        shape = RoundedCornerShape(10.dp),
+        color = if (unlocked) TwilightCard.copy(alpha = 0.94f) else ObsidianSurface.copy(alpha = 0.78f),
+        border = BorderStroke(2.dp, if (unlocked) accent else TwilightBorder)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (unlocked) accent else MutedLavender,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "REALM ${stage.number}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (unlocked) accent else MutedLavender
+                        )
+                    }
+                    if (record?.completed == true) {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = "Cleared",
+                            tint = EmeraldVitality,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else if (!unlocked) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Locked",
+                            tint = MutedLavender,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = stage.name.uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (unlocked) BoneWhite else MutedLavender,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = stage.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedLavender,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Bolt,
+                        contentDescription = null,
+                        tint = SacredGold,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stage.mechanicsSummary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BoneWhite.copy(alpha = 0.9f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "BOSS: ${stage.bossTitle}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CrimsonEmber,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Column {
+                if (record != null && record.completed) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "BEST ${record.bestScore}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SacredGold
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Diamond,
+                                contentDescription = null,
+                                tint = SpiritCyan,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = "${record.shardsCollected}  •  ${record.bestTimeSeconds}s",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SpiritCyan
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
+                Button(
+                    onClick = onPlay,
+                    enabled = unlocked,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = VoidBlack,
+                        disabledContainerColor = TwilightBorder.copy(alpha = 0.5f),
+                        disabledContentColor = MutedLavender
+                    ),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .testTag("play_stage_${stage.number}")
+                ) {
+                    if (unlocked) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.play_stage),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.locked_stage),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
