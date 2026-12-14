@@ -17,7 +17,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.SpiritBlade">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
