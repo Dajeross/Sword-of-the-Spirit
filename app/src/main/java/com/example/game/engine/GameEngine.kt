@@ -11,9 +11,14 @@ import kotlin.math.sin
 
 class GameEngine(
     val stage: StageConfig,
-    private val audio: RetroAudio? = null
+    private val audio: RetroAudio? = null,
+    initialCheatInvincible: Boolean = false
 ) {
-    val player = PlayerRuntime(x = stage.spawnX, y = stage.spawnY)
+    val player = PlayerRuntime(
+        x = stage.spawnX,
+        y = stage.spawnY,
+        cheatInvincible = initialCheatInvincible
+    )
     val platforms = stage.platforms.map { PlatformRuntime(it) }
     val collectibles = stage.collectibles.map { it.copy() }
     val enemies = stage.enemies.mapIndexed { idx, s -> createEnemy(idx + 1, s) }.toMutableList()
@@ -143,6 +148,12 @@ class GameEngine(
         bannerTimer = 2.6f
         audio?.playPowerUp()
         spawnBurst(player.x + player.width * 0.5f, player.y + player.height * 0.5f, 0xFFFFD147, 20)
+    }
+
+    fun deactivateInvincibilityCheat() {
+        player.cheatInvincible = false
+        bannerText = "INVINCIBLE OFF"
+        bannerTimer = 1.6f
     }
 
     private fun updatePlatforms(dt: Float) {

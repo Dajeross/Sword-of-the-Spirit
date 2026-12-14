@@ -110,6 +110,8 @@ private val PillRubber = Color(0xFF3B4054)
 @Composable
 fun GameScreen(
     stageNumber: Int,
+    invincibilityCheatActive: Boolean = false,
+    onInvincibilityChange: (Boolean) -> Unit = {},
     onStageCleared: (stageNumber: Int, score: Int, timeSeconds: Int, shards: Int, slain: Int) -> Unit,
     onNextStage: (Int) -> Unit,
     onExitToMap: () -> Unit
@@ -121,7 +123,9 @@ fun GameScreen(
 
     var runKey by remember(stageNumber) { mutableLongStateOf(0L) }
     val stage = remember(stageNumber) { StageDefinitions.getStage(stageNumber) }
-    val engine = remember(stageNumber, runKey) { GameEngine(stage, audio) }
+    val engine = remember(stageNumber, runKey) {
+        GameEngine(stage, audio, initialCheatInvincible = invincibilityCheatActive)
+    }
     val cheatDetector = remember(stageNumber, runKey) { CheatCodeDetector() }
 
     var paused by remember(stageNumber, runKey) { mutableStateOf(false) }
@@ -144,6 +148,7 @@ fun GameScreen(
     fun handleCheatInput(button: CheatButton) {
         if (!paused && hud.outcome == GameOutcome.PLAYING && cheatDetector.record(button)) {
             engine.activateInvincibilityCheat()
+            onInvincibilityChange(true)
             hud = engine.snapshotHud()
         }
     }
@@ -530,6 +535,11 @@ fun GameScreen(
                     runKey++
                 },
                 onNextStage = { onNextStage(stage.number + 1) },
+                onDisableInvincibility = {
+                    engine.deactivateInvincibilityCheat()
+                    onInvincibilityChange(false)
+                    hud = engine.snapshotHud()
+                },
                 onExitToMap = onExitToMap
             )
         }
@@ -957,6 +967,7 @@ private fun OverlayMenu(
     onResume: () -> Unit,
     onRetry: () -> Unit,
     onNextStage: () -> Unit,
+    onDisableInvincibility: () -> Unit,
     onExitToMap: () -> Unit
 ) {
     val title = when (outcome) {
@@ -1039,6 +1050,17 @@ private fun OverlayMenu(
                     Text(stringResource(R.string.retry), style = MaterialTheme.typography.labelLarge)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
+
+                if (hud.isCheatInvincible) {
+                    OutlinedButton(
+                        onClick = onDisableInvincibility,
+                        border = BorderStroke(1.5.dp, SacredGold.copy(alpha = 0.7f)),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("disable_cheat_button")
+                    ) {
+                        Text("DISABLE INVINCIBLE CHEAT", style = MaterialTheme.typography.labelSmall, color = SacredGold)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 OutlinedButton(
                     onClick = onExitToMap,

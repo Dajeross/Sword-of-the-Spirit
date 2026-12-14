@@ -61,6 +61,7 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
         LocalProgressStore.isPlaceholderFirebaseConfig(context)
     }
     var offlineSession by remember { mutableStateOf(false) }
+    var invincibilityCheatActive by remember { mutableStateOf(false) }
 
     if (user == null && !(isPlaceholderConfig && offlineSession)) {
         AuthScreen(
@@ -79,6 +80,8 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
             StageSelectScreen(
                 campaignState = UiState.Success(localSnapshot),
                 saveBanner = localBanner,
+                invincibilityCheatActive = invincibilityCheatActive,
+                onDisableInvincibility = { invincibilityCheatActive = false },
                 onSelectStage = { selected ->
                     localBanner = null
                     activeStage = selected
@@ -90,6 +93,8 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
         } else {
             GameScreen(
                 stageNumber = stageNum,
+                invincibilityCheatActive = invincibilityCheatActive,
+                onInvincibilityChange = { invincibilityCheatActive = it },
                 onStageCleared = { num, score, timeSec, shards, slain ->
                     localStore.recordStageClear(
                         stageNumber = num,
@@ -140,6 +145,8 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
                 StageSelectScreen(
                     campaignState = campaignState,
                     saveBanner = saveBanner,
+                    invincibilityCheatActive = invincibilityCheatActive,
+                    onDisableInvincibility = { invincibilityCheatActive = false },
                     onSelectStage = { selected ->
                         campaignViewModel.clearSaveBanner()
                         activeStage = selected
@@ -151,6 +158,8 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
             } else {
                 GameScreen(
                     stageNumber = stageNum,
+                    invincibilityCheatActive = invincibilityCheatActive,
+                    onInvincibilityChange = { invincibilityCheatActive = it },
                     onStageCleared = { num, score, timeSec, shards, slain ->
                         campaignViewModel.recordStageClear(
                             stageNumber = num,

@@ -162,5 +162,12 @@ class GameEngineTest {
         engine.update(1f / 60f, GameInput())
         assertEquals(engine.player.maxHp, engine.player.hp)
         assertEquals(GameOutcome.PLAYING, engine.outcome)
+
+        // Verify cheat state persists into all 5 stages
+        for (stageNum in 1..5) {
+            val stageEngine = GameEngine(StageDefinitions.getStage(stageNum), initialCheatInvincible = true)
+            assertTrue(stageEngine.player.cheatInvincible)
+            assertTrue(stageEngine.snapshotHud().isCheatInvincible)
+        }
     }
 }

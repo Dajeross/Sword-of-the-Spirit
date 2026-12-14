@@ -90,6 +90,8 @@ private val BezelSlate = Color(0xFF10131C)
 fun StageSelectScreen(
     campaignState: UiState<CampaignSnapshot>,
     saveBanner: String?,
+    invincibilityCheatActive: Boolean = false,
+    onDisableInvincibility: () -> Unit = {},
     onSelectStage: (Int) -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -225,6 +227,45 @@ fun StageSelectScreen(
                         ),
                         modifier = Modifier.testTag("free_explore_toggle")
                     )
+                }
+
+                if (invincibilityCheatActive) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        color = SacredGold.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, SacredGold.copy(alpha = 0.75f)),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onDisableInvincibility)
+                            .testTag("invincible_cheat_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.Shield,
+                                    contentDescription = null,
+                                    tint = SacredGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "INVINCIBLE CHEAT ACTIVE (ALL LEVELS)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SacredGold
+                                )
+                            }
+                            Text(
+                                text = "TAP OFF",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedLavender
+                            )
+                        }
+                    }
                 }
 
                 if (saveBanner != null) {
