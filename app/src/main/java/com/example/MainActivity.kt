@@ -21,6 +21,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.GameProgressRepository
+import com.example.data.LocalProgressStore
+import com.example.data.UiState
 import com.example.data.authStateFlow
 import com.example.data.signOut
 import com.example.ui.AuthScreen
@@ -55,9 +57,58 @@ fun AppContent(auth: FirebaseAuth = Firebase.auth) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val isPlaceholderConfig = remember(context) {
+        LocalProgressStore.isPlaceholderFirebaseConfig(context)
+    }
+    var offlineSession by remember { mutableStateOf(false) }
 
-    if (user == null) {
-        AuthScreen(onAuthSuccess = { /* authStateFlow emits updated FirebaseUser */ })
+    if (user == null && !(isPlaceholderConfig && offlineSession)) {
+        AuthScreen(
+            onAuthSuccess = { /* authStateFlow emits updated FirebaseUser */ },
+            onPlayOffline = { offlineSession = true }
+        )
+    } else if (user == null) {
+        // Offline CI-placeholder build mode: uses SharedPreferences only, never touches Firestore
+        val localStore = remember(context) { LocalProgressStore(context) }
+        val localSnapshot by localStore.state.collectAsStateWithLifecycle()
+        var activeStage by remember { mutableStateOf<Int?>(null) }
+        var localBanner by remember { mutableStateOf<String?>(null) }
+
+        val stageNum = activeStage
+        if (stageNum == null) {
+            StageSelectScreen(
+                campaignState = UiState.Success(localSnapshot),
+                saveBanner = localBanner,
+                onSelectStage = { selected ->
+                    localBanner = null
+                    activeStage = selected
+                },
+                onSignOut = {
+                    offlineSession = false
+                }
+            )
+        } else {
+            GameScreen(
+                stageNumber = stageNum,
+                onStageCleared = { num, score, timeSec, shards, slain ->
+                    localStore.recordStageClear(
+                        stageNumber = num,
+                        score = score,
+                        timeSeconds = timeSec,
+                        shardsCollected = shards,
+                        enemiesSlain = slain,
+                        bossDefeated = true
+                    )
+                    localBanner = "Saved locally on device!"
+                },
+                onNextStage = { nextNum ->
+                    activeStage = nextNum.coerceIn(1, 5)
+                },
+                onExitToMap = {
+                    activeStage = null
+                }
+            )
+        }
     } else {
         val uid = user.uid
         key(uid) {

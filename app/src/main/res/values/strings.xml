@@ -3,6 +3,7 @@
     <string name="game_title">SWORD OF THE SPIRIT</string>
     <string name="game_subtitle">A RETRO PIXEL ACTION PLATFORMER</string>
     <string name="sign_in_google">Sign in with Google</string>
+    <string name="play_offline">Play Offline (Local Save)</string>
     <string name="sign_in_prompt">Sign in to save your realm clears, spirit shards, and boss records to the cloud.</string>
     <string name="sign_out">Sign Out</string>
     <string name="select_realm">SELECT REALM</string>

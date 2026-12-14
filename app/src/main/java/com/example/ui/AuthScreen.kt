@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -51,10 +53,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.data.LocalProgressStore
 import com.example.data.attemptAutoSignIn
 import com.example.data.onGoogleSignInClicked
-import com.example.ui.theme.BoneWhite
 import com.example.ui.theme.CrimsonEmber
+import com.example.ui.theme.EmeraldVitality
 import com.example.ui.theme.MutedLavender
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.SacredGold
@@ -64,16 +67,21 @@ import com.example.ui.theme.VoidBlack
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onPlayOffline: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val isPlaceholderConfig = remember(context) {
+        LocalProgressStore.isPlaceholderFirebaseConfig(context)
+    }
 
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(!isPlaceholderConfig) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isPlaceholderConfig) {
+        if (isPlaceholderConfig) return@LaunchedEffect
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -144,7 +152,9 @@ fun AuthScreen(
                 border = BorderStroke(2.dp, TwilightBorder)
             ) {
                 Column(
-                    modifier = Modifier.padding(22.dp),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -174,13 +184,17 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = stringResource(R.string.sign_in_prompt),
+                        text = if (isPlaceholderConfig) {
+                            "Offline build detected. Progress will be saved locally on this device."
+                        } else {
+                            stringResource(R.string.sign_in_prompt)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedLavender,
+                        color = if (isPlaceholderConfig) SacredGold else MutedLavender,
                         textAlign = TextAlign.Center
                     )
 
-                    if (errorMessage != null) {
+                    if (!isPlaceholderConfig && errorMessage != null) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = errorMessage!!,
@@ -192,56 +206,76 @@ fun AuthScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = {
-                            errorMessage = null
-                            isLoading = true
-                            onGoogleSignInClicked(
-                                context = context,
-                                credentialManager = credentialManager,
-                                onAuthSuccess = {
-                                    isLoading = false
-                                    onAuthSuccess()
-                                },
-                                onAuthError = { msg ->
-                                    isLoading = false
-                                    errorMessage = msg
-                                },
-                                scope = scope,
-                                onAuthCancelled = {
-                                    isLoading = false
-                                    errorMessage = "Sign-in was cancelled or no Google account/SHA-1 match was found on this device."
-                                }
-                            )
-                        },
-                        enabled = !isLoading,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = SpiritCyan,
-                            contentColor = VoidBlack
-                        ),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("google_sign_in_button")
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                color = VoidBlack,
-                                strokeWidth = 2.5.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Login,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
+                    if (isPlaceholderConfig) {
+                        Button(
+                            onClick = onPlayOffline,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldVitality,
+                                contentColor = VoidBlack
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("play_offline_button")
+                        ) {
                             Text(
-                                text = stringResource(R.string.sign_in_google),
+                                text = stringResource(R.string.play_offline),
                                 style = MaterialTheme.typography.labelLarge
                             )
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                errorMessage = null
+                                isLoading = true
+                                onGoogleSignInClicked(
+                                    context = context,
+                                    credentialManager = credentialManager,
+                                    onAuthSuccess = {
+                                        isLoading = false
+                                        onAuthSuccess()
+                                    },
+                                    onAuthError = { msg ->
+                                        isLoading = false
+                                        errorMessage = msg
+                                    },
+                                    scope = scope,
+                                    onAuthCancelled = {
+                                        isLoading = false
+                                        errorMessage = "Sign-in was cancelled or no Google account/SHA-1 match was found on this device."
+                                    }
+                                )
+                            },
+                            enabled = !isLoading,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SpiritCyan,
+                                contentColor = VoidBlack
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("google_sign_in_button")
+                        ) {
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    color = VoidBlack,
+                                    strokeWidth = 2.5.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.sign_in_google),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
                         }
                     }
                 }
