@@ -38,6 +38,81 @@ jobs:
             fi
           fi
 
+      - name: Prepare Firebase config for CI
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - << 'PY'
+          import json
+          import os
+
+          gs_path = "app/google-services.json"
+          secret_val = os.environ.get("GOOGLE_SERVICES_JSON", "").strip()
+
+          def is_valid_gs(raw: str) -> bool:
+              try:
+                  data = json.loads(raw)
+                  clients = data.get("client", [])
+                  return isinstance(clients, list) and len(clients) > 0
+              except Exception:
+                  return False
+
+          written = False
+          if secret_val and is_valid_gs(secret_val):
+              with open(gs_path, "w", encoding="utf-8") as f:
+                  f.write(secret_val)
+              written = True
+          elif os.path.exists(gs_path):
+              with open(gs_path, "r", encoding="utf-8", errors="ignore") as f:
+                  if is_valid_gs(f.read()):
+                      written = True
+
+          if not written:
+              placeholder = {
+                  "project_info": {
+                      "project_number": "000000000000",
+                      "project_id": "ci-placeholder-project",
+                      "storage_bucket": "ci-placeholder-project.firebasestorage.app",
+                  },
+                  "client": [
+                      {
+                          "client_info": {
+                              "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                              "android_client_info": {
+                                  "package_name": "com.aistudio.spiritblade.kqvrmt"
+                              },
+                          },
+                          "oauth_client": [
+                              {
+                                  "client_id": "000000000000-ciplaceholder.apps.googleusercontent.com",
+                                  "client_type": 3,
+                              }
+                          ],
+                          "api_key": [
+                              {"current_key": "AIzaSyCIPlaceholderKey0000000000000000000"}
+                          ],
+                          "services": {
+                              "appinvite_service": {"other_platform_oauth_client": []}
+                          },
+                      }
+                  ],
+                  "configuration_version": "1",
+              }
+              with open(gs_path, "w", encoding="utf-8") as f:
+                  json.dump(placeholder, f, indent=2)
+
+          xml_path = "app/src/main/res/values/firebase_applet_config.xml"
+          if not os.path.exists(xml_path):
+              os.makedirs(os.path.dirname(xml_path), exist_ok=True)
+              with open(xml_path, "w", encoding="utf-8") as f:
+                  f.write(
+                      '<?xml version="1.0" encoding="utf-8"?>\n'
+                      '<resources>\n'
+                      '    <string name="firestore_database_id" translatable="false">ci-placeholder-db</string>\n'
+                      '</resources>\n'
+                  )
+          PY
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
