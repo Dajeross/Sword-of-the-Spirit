@@ -210,6 +210,7 @@ fun AuthScreen(
                                 scope = scope,
                                 onAuthCancelled = {
                                     isLoading = false
+                                    errorMessage = "Sign-in was cancelled or no Google account/SHA-1 match was found on this device."
                                 }
                             )
                         },

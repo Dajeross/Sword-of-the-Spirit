@@ -41,6 +41,7 @@ jobs:
       - name: Prepare Firebase config for CI
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          FIREBASE_APPLET_CONFIG_XML: ${{ secrets.FIREBASE_APPLET_CONFIG_XML }}
         run: |
           python3 - << 'PY'
           import json
@@ -102,7 +103,12 @@ jobs:
                   json.dump(placeholder, f, indent=2)
 
           xml_path = "app/src/main/res/values/firebase_applet_config.xml"
-          if not os.path.exists(xml_path):
+          xml_secret = os.environ.get("FIREBASE_APPLET_CONFIG_XML", "").strip()
+          if xml_secret:
+              os.makedirs(os.path.dirname(xml_path), exist_ok=True)
+              with open(xml_path, "w", encoding="utf-8") as f:
+                  f.write(xml_secret)
+          elif not os.path.exists(xml_path):
               os.makedirs(os.path.dirname(xml_path), exist_ok=True)
               with open(xml_path, "w", encoding="utf-8") as f:
                   f.write(

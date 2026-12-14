@@ -108,6 +108,10 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
         return
     }
+    if (clientId.startsWith("000000000000-ciplaceholder")) {
+        onAuthError("Firebase placeholder config detected. Export the APK from AI Studio or add GOOGLE_SERVICES_JSON & FIREBASE_APPLET_CONFIG_XML secrets in GitHub.")
+        return
+    }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(signInOption)
